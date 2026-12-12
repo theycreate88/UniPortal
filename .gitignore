@@ -16,6 +16,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+UniversityChaos_Dataset/
+*.zip
+backend/supabase/.temp/
 
 # Editor directories and files
 .vscode/*

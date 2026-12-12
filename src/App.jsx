@@ -1,122 +1,64 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { Bell, BookOpen, CalendarDays, ClipboardList, CreditCard, FileCheck2, GraduationCap, LayoutDashboard, ListChecks, SearchCheck, Wallet } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { homeFor, useIdentity } from './lib/identity.js'
+import { Panel, PublicLayout, Shell } from './components/Portal.jsx'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const loadStudentPages = () => import('./StudentPortal.jsx')
+const loadAdminPages = () => import('./AdminPortal.jsx')
+const loadPublicPages = () => import('./PortalAuth.jsx')
+const lazyPage = (load, name) => lazy(async () => ({ default: (await load())[name] }))
+const Login = lazyPage(loadPublicPages, 'Login')
+const VerifyChallan = lazyPage(loadPublicPages, 'VerifyChallan')
 
-  return (
-    <>
-      <section id="center" className="flex grow flex-col content-center items-center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const studentPages = [
+  ['/student/dashboard','Dashboard',LayoutDashboard,lazyPage(loadStudentPages,'StudentDashboard')],
+  ['/student/challan','Fee & challan',CreditCard,lazyPage(loadStudentPages,'StudentChallan')],
+  ['/student/register','Course registration',BookOpen,lazyPage(loadStudentPages,'StudentRegister')],
+  ['/student/courses','My courses',ListChecks,lazyPage(loadStudentPages,'StudentCourses')],
+  ['/student/datesheet','My date sheet',CalendarDays,lazyPage(loadStudentPages,'StudentDateSheet')],
+  ['/student/results','My results',GraduationCap,lazyPage(loadStudentPages,'StudentResults')],
+]
+const adminPages = [
+  ['/admin/dashboard','Dashboard',LayoutDashboard,lazyPage(loadAdminPages,'AdminDashboard')],
+  ['/admin/courses','Manage courses',BookOpen,lazyPage(loadAdminPages,'AdminCourses')],
+  ['/admin/challans','Challan management',Wallet,lazyPage(loadAdminPages,'AdminChallans')],
+  ['/admin/window','Registration windows',Bell,lazyPage(loadAdminPages,'AdminWindow')],
+  ['/admin/exams','Exams & date sheet',ClipboardList,lazyPage(loadAdminPages,'AdminExams')],
+  ['/admin/results','Publish results',FileCheck2,lazyPage(loadAdminPages,'AdminResults')],
+]
+const StudentExam = lazyPage(loadStudentPages,'StudentExam')
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function ProtectedPage({ role, identity, Page, title }) {
+  if (identity.loading) return <PublicLayout><div className="load-state" role="status"><span className="spinner" /> Loading your university portal…</div></PublicLayout>
+  if (!identity.profile) return <Navigate to="/login" replace />
+  if (identity.profile.role !== role) return <PublicLayout><Panel className="verification-panel">
+    <div className="form-emblem"><SearchCheck size={24} /></div><h1>Access denied</h1>
+    <p className="muted">Your account does not have access to this workspace.</p>
+    {identity.profile.role === 'teacher' ? <button className="button" onClick={identity.signOut}>Sign out</button>
+      : <Link className="button button-primary" to={homeFor(identity.profile)}>Back to your dashboard</Link>}
+  </Panel></PublicLayout>
+  return <Shell title={title} profile={identity.profile} links={role === 'admin' ? adminPages : studentPages} logout={identity.signOut}>
+    <Suspense fallback={<div className="load-state" role="status"><span className="spinner" /> Loading page…</div>}>
+      <Page profile={identity.profile} />
+    </Suspense>
+  </Shell>
 }
 
-export default App
+function PortalRoutes() {
+  const identity = useIdentity()
+  return <Routes>
+    <Route path="/" element={<Navigate to="/login" replace />} />
+    <Route path="/login" element={<Login identity={identity} />} />
+    <Route path="/verify-challan" element={<VerifyChallan />} />
+    {studentPages.map(([path,title,,Page]) => <Route key={path} path={path} element={<ProtectedPage role="student" identity={identity} Page={Page} title={title} />} />)}
+    <Route path="/student/exam/:id" element={<ProtectedPage role="student" identity={identity} Page={StudentExam} title="Online exam" />} />
+    {adminPages.map(([path,title,,Page]) => <Route key={path} path={path} element={<ProtectedPage role="admin" identity={identity} Page={Page} title={title} />} />)}
+    <Route path="*" element={<PublicLayout><Panel className="verification-panel"><h1>Page not found</h1><Link className="button" to={identity.profile ? homeFor(identity.profile) : '/login'}>Return to the portal</Link></Panel></PublicLayout>} />
+  </Routes>
+}
+
+export default function App() {
+  return <BrowserRouter><Suspense fallback={<div className="load-state" role="status"><span className="spinner" /> Loading portal…</div>}><PortalRoutes /></Suspense></BrowserRouter>
+}

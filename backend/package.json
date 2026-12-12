@@ -1,0 +1,13 @@
+{
+  "name": "university-chaos-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node --env-file-if-exists=../.env.local seed.js",
+    "load-test": "node --env-file-if-exists=../.env.local loadTest.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "hackathon": "file:.."
+  }
+}

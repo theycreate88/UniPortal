@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seed": "node --env-file-if-exists=.env.local backend/seed.js",
+    "load-test": "node --env-file-if-exists=.env.local backend/loadTest.js"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
